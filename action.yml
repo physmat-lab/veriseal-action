@@ -1,0 +1,68 @@
+name: "VeriSeal Proof-of-Kill — Minimal Mutation Witness & Bitcoin OTS Gate"
+description: "One eternal axiom, zero heuristic whack-a-mole rules: mutate real production code in isolated sandboxes, kill fake AI tests (including mocks, tautologies & Quine hash cheats), and anchor cryptographic proofs to Bitcoin OpenTimestamps."
+author: "PhysMat Lab"
+branding:
+  icon: "shield"
+  color: "yellow"
+inputs:
+  target:
+    description: "Repository directory to verify"
+    required: false
+    default: "."
+  test_cmd:
+    description: "Exact test command to challenge against real code mutants (e.g. 'pytest -q' or 'npm test')"
+    required: true
+  diff_base:
+    description: "Optional Git base ref for PR incremental diff-only mutation (e.g. origin/main)"
+    required: false
+    default: ""
+  file:
+    description: "Optional single relative source file to mutate"
+    required: false
+    default: ""
+  max_mutants:
+    description: "Maximum deterministic mutants per PR"
+    required: false
+    default: "24"
+  min_kill_bps:
+    description: "Minimum required kill score in basis points (10000 = 100%, 8000 = 80%)"
+    required: false
+    default: "10000"
+  bitcoin_anchor:
+    description: "Anchor receipt SHA-256 to 3 public Bitcoin OpenTimestamps calendars"
+    required: false
+    default: "true"
+  proof_out:
+    description: "Output path for VERISEAL_POK_V1 cryptographic proof JSON"
+    required: false
+    default: "veriseal.pok.proof.json"
+  ots_out:
+    description: "Output path for standard OpenTimestamps v1 binary (.ots)"
+    required: false
+    default: "veriseal.pok.ots"
+outputs:
+  verdict:
+    description: "PASS_PROOF_OF_KILL_CERTIFIED or FAIL_*"
+    value: ${{ steps.pok.outputs.verdict }}
+  kill_score_pct:
+    description: "Real mutant kill percentage"
+    value: ${{ steps.pok.outputs.kill_score_pct }}
+  receipt_sha256:
+    description: "RFC 6962 Proof-of-Kill SHA-256 receipt anchored to Bitcoin"
+    value: ${{ steps.pok.outputs.receipt_sha256 }}
+runs:
+  using: "composite"
+  steps:
+    - id: pok
+      shell: bash
+      run: |
+        node "${{ github.action_path }}/veriseal_action.mjs" prove \
+          --target "${{ inputs.target }}" \
+          --cmd "${{ inputs.test_cmd }}" \
+          --diff "${{ inputs.diff_base }}" \
+          --file "${{ inputs.file }}" \
+          --max "${{ inputs.max_mutants }}" \
+          --min-bps "${{ inputs.min_kill_bps }}" \
+          --anchor "${{ inputs.bitcoin_anchor }}" \
+          --proof-out "${{ inputs.proof_out }}" \
+          --ots-out "${{ inputs.ots_out }}"

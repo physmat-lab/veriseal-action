@@ -1,0 +1,42 @@
+name: VeriSeal Proof-of-Kill Dogfood Gate
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  proof-of-kill:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Run VeriSeal Proof-of-Kill & Bitcoin OTS Anchor
+        uses: ./
+        with:
+          target: "."
+          file: "examples/billing.mjs"
+          test_cmd: "node --test examples/billing.test.mjs"
+          max_mutants: "16"
+          min_kill_bps: "10000"
+          bitcoin_anchor: "true"
+          proof_out: "veriseal.pok.proof.json"
+          ots_out: "veriseal.pok.ots"
+
+      - name: Offline Zero-Trust Verification
+        run: node veriseal_action.mjs verify --proof veriseal.pok.proof.json --dir .
+
+      - name: Upload Cryptographic Proof & Bitcoin .ots Receipt
+        uses: actions/upload-artifact@v4
+        with:
+          name: veriseal-bitcoin-pok-receipt
+          path: |
+            veriseal.pok.proof.json
+            veriseal.pok.ots

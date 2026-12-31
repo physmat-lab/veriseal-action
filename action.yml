@@ -1,5 +1,5 @@
-name: "VeriSeal Proof-of-Kill — Minimal Mutation Witness & Bitcoin OTS Gate"
-description: "One eternal axiom, zero heuristic whack-a-mole rules: mutate real production code in isolated sandboxes, kill fake AI tests (including mocks, tautologies & Quine hash cheats), and anchor cryptographic proofs to Bitcoin OpenTimestamps."
+name: "VeriSeal Proof-of-Kill — Catch Fake AI Tests in 6 Seconds"
+description: "Stop AI coding agents from faking green CI with mocks, tautologies & Quine hash cheats. One mutation axiom, zero static rules, PR comments + optional Bitcoin OTS tamper-proof receipts."
 author: "PhysMat Lab"
 branding:
   icon: "shield"
@@ -29,9 +29,17 @@ inputs:
     required: false
     default: "10000"
   bitcoin_anchor:
-    description: "Anchor receipt SHA-256 to 3 public Bitcoin OpenTimestamps calendars"
+    description: "Anchor receipt SHA-256 to 3 public Bitcoin OpenTimestamps calendars for offline audit proof"
     required: false
     default: "true"
+  pr_comment:
+    description: "Post/update an idempotent Pull Request comment listing every surviving mutant line"
+    required: false
+    default: "true"
+  github_token:
+    description: "GitHub token for posting Pull Request comments (defaults to github.token)"
+    required: false
+    default: "${{ github.token }}"
   proof_out:
     description: "Output path for VERISEAL_POK_V1 cryptographic proof JSON"
     required: false
@@ -55,6 +63,8 @@ runs:
   steps:
     - id: pok
       shell: bash
+      env:
+        GITHUB_TOKEN: ${{ inputs.github_token }}
       run: |
         node "${{ github.action_path }}/veriseal_action.mjs" prove \
           --target "${{ inputs.target }}" \
@@ -64,5 +74,6 @@ runs:
           --max "${{ inputs.max_mutants }}" \
           --min-bps "${{ inputs.min_kill_bps }}" \
           --anchor "${{ inputs.bitcoin_anchor }}" \
+          --pr-comment "${{ inputs.pr_comment }}" \
           --proof-out "${{ inputs.proof_out }}" \
           --ots-out "${{ inputs.ots_out }}"

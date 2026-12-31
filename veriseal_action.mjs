@@ -480,10 +480,33 @@ async function main() {
     };
     writeFileSync(proofOut, JSON.stringify(doc, null, 2));
     if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `verdict=${verdict}\nkill_score_pct=${killBps / 100}\nreceipt_sha256=${receiptSha}\n`);
-    if (process.env.GITHUB_STEP_SUMMARY) {
-      const badge = passed ? "PASS_PROOF_OF_KILL_CERTIFIED" : "FAIL_MUTANTS_SURVIVED";
-      const rows = survivors.slice(0, 10).map((s) => `| \`${s.file}:${s.line}\` | \`${s.op}\` | \`${s.orig}\` -> \`${s.repl}\` |`).join("\n");
-      appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n### VeriSeal Proof-of-Kill · \`${badge}\`\n- **Kill Score**: \`${killed}/${mutants.length} (${killBps / 100}%)\` · **Canary Anti-Cheat**: \`PASS\`\n- **Receipt SHA-256**: \`${receiptSha}\`\n- **Bitcoin Anchor**: \`BTC #${btcLower.btc_tip_height}\` · **OTS Quorum**: \`${otsRes.calendar_quorum || 0}/3\` · [Verify Offline](https://physmatlab.com/veriseal.html)\n${rows ? `\n| Survived Mutant | Op | Mutation |\n|---|---|---|\n${rows}\n` : ""}`);
+    const rows = survivors.slice(0, 12).map((s) => `| \`${s.file}:${s.line}\` | \`${s.op}\` | \`${s.orig}\` -> \`${s.repl}\` |`).join("\n");
+    const mdSummary = [
+      `<!-- veriseal-pok-comment -->`,
+      `### VeriSeal Proof-of-Kill · \`${passed ? "PASS_PROOF_OF_KILL_CERTIFIED" : "FAIL_MUTANTS_SURVIVED"}\``,
+      `- **Real Mutant Kill Score**: \`${killed}/${mutants.length} (${killBps / 100}%)\` · **Quine Canary Anti-Cheat**: \`PASS\``,
+      `- **Receipt SHA-256**: \`${receiptSha}\``,
+      `- **Tamper-Proof Audit Anchor**: ${btcLower.btc_tip_height ? `\`BTC #${btcLower.btc_tip_height}\` · \`${otsRes.calendar_quorum || 0}/3 OTS\`` : "`OFFLINE_LOCAL`"} · [Verify Offline in 1 ms](https://physmatlab.com/veriseal.html)`,
+      rows ? `\n#### Surviving Mutants (Your tests stayed GREEN even when this logic was deliberately broken)\n| File & Line | Mutation | Original -> Broken |\n|---|---|---|\n${rows}\n` : `\nAll ${mutants.length} injected real logic/math faults were caught by your test suite.`,
+    ].join("\n");
+    if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `\n${mdSummary}\n`);
+    const postPrComment = opt(["--pr-comment"], process.env.INPUT_PR_COMMENT || "true") === "true";
+    if (postPrComment && process.env.GITHUB_TOKEN && process.env.GITHUB_REPOSITORY && process.env.GITHUB_EVENT_PATH && existsSync(process.env.GITHUB_EVENT_PATH)) {
+      try {
+        const ev = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, "utf8"));
+        const prNum = ev?.pull_request?.number || ev?.issue?.number;
+        if (prNum) {
+          const apiBase = `https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/${prNum}/comments`;
+          const hdrs = { Authorization: `Bearer ${process.env.GITHUB_TOKEN}`, Accept: "application/vnd.github+json", "Content-Type": "application/json", "X-GitHub-Api-Version": "2022-11-28" };
+          const listR = await fetch(`${apiBase}?per_page=50`, { headers: hdrs });
+          const existing = listR.ok ? (await listR.json()).find((c) => String(c?.body || "").includes("<!-- veriseal-pok-comment -->")) : null;
+          if (existing?.id) {
+            await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPOSITORY}/issues/comments/${existing.id}`, { method: "PATCH", headers: hdrs, body: JSON.stringify({ body: mdSummary }) });
+          } else {
+            await fetch(apiBase, { method: "POST", headers: hdrs, body: JSON.stringify({ body: mdSummary }) });
+          }
+        }
+      } catch {}
     }
     console.log(JSON.stringify({ ok: passed, verdict, killed, total: mutants.length, kill_score_pct: killBps / 100, btc_lower: btcLower.btc_tip_height, ots_quorum: otsRes.calendar_quorum || 0, receipt_sha256: receiptSha, elapsed_ms: doc.elapsed_ms }));
     if (!passed) process.exit(2);

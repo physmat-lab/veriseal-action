@@ -1,0 +1,36 @@
+{
+  "name": "veriseal-pok",
+  "version": "1.1.0",
+  "description": "Catch fake AI tests in 6 seconds — one eternal mutation axiom, Quine-killing comment canary, automatic PR comments, and optional Bitcoin OTS offline receipts. Zero dependencies.",
+  "type": "module",
+  "bin": {
+    "veriseal": "./veriseal_action.mjs"
+  },
+  "files": [
+    "veriseal_action.mjs",
+    "action.yml",
+    "README.md",
+    "LICENSE",
+    "integrations"
+  ],
+  "keywords": [
+    "mutation-testing",
+    "ai-coding",
+    "claude-code",
+    "cursor",
+    "github-action",
+    "testing",
+    "security",
+    "opentimestamps",
+    "verification"
+  ],
+  "homepage": "https://physmatlab.com/veriseal.html",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/physmat-lab/veriseal-action.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

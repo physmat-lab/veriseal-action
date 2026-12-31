@@ -1,5 +1,5 @@
 name: "VeriSeal Proof-of-Kill — Catch Fake AI Tests in 6 Seconds"
-description: "Stop AI coding agents from faking green CI with mocks, tautologies & Quine hash cheats. One mutation axiom, zero static rules, PR comments + optional Bitcoin OTS tamper-proof receipts."
+description: "Catch fake AI tests (mocks, tautologies, Quine hash cheats) in 6s with a 0-dep mutation gate & auto PR comments."
 author: "PhysMat Lab"
 branding:
   icon: "shield"
